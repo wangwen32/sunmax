@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>广场 | sunMax</title>
+  <meta name="description" content="说出你的烦恼、故事或疑惑。留下头像和昵称，这里有人在听。">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D1D1F'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23FFFFFF' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="read-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="sunMax 首页">
+        <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="主导航">
+        <a class="nav-cta" href="chat.html">广场</a>
+        <a href="wall.html">留言墙</a>
+        <a href="puberty.html">青春期</a>
+        <a href="body.html">性知识</a>
+        <a href="dating.html">恋爱</a>
+        <a href="love.html">爱情</a>
+        <a href="help.html">求助</a>
+        <a href="quiz.html">知识自测</a>
+      </nav>
+      <button class="my-btn" id="my-btn" type="button">我的</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="plaza-hero">
+      <div class="container">
+        <nav class="crumbs" aria-label="面包屑">
+          <a href="index.html">首页</a><span aria-hidden="true">/</span><span>广场</span>
+        </nav>
+        <h1>广场</h1>
+      </div>
+    </section>
+
+    <div class="container plaza-container">
+      <div class="plaza-layout">
+        <!-- 左栏 · 我的资料 -->
+        <aside class="plaza-rail plaza-rail--left" aria-label="我的资料">
+          <section class="side-profile">
+            <button type="button" class="side-profile-avatar" id="side-profile-avatar" aria-label="修改头像">🌸</button>
+            <h3 class="side-profile-name" id="side-profile-name">访客</h3>
+            <p class="side-profile-meta" id="side-profile-meta">匿名 · 年龄保密</p>
+            <button type="button" class="side-profile-edit" id="side-profile-edit">编辑资料</button>
+            <div class="side-profile-stats">
+              <div><b id="stat-posts">0</b><span>条动态</span></div>
+              <div><b id="stat-replies">0</b><span>条回复</span></div>
+            </div>
+          </section>
+
+          <nav class="side-links" aria-label="快捷入口">
+            <a href="wall.html">留言墙 <span>→</span></a>
+          </nav>
+        </aside>
+
+        <!-- 中栏 · 信息流 -->
+        <div class="plaza-main">
+          <form id="chat-form" class="composer" autocomplete="off">
+            <div class="composer-top">
+              <button type="button" class="composer-avatar" id="composer-avatar" aria-label="修改头像">🌸</button>
+              <div class="composer-body">
+                <textarea name="content" id="composer-text" placeholder="此刻想说什么……" maxlength="500" rows="3"></textarea>
+                <div class="composer-media" id="composer-media" hidden></div>
+                <div class="emoji-panel" id="emoji-panel" hidden></div>
+              </div>
+            </div>
+            <div class="composer-bar">
+              <div class="composer-tools">
+                <button type="button" class="tool-btn" id="tool-image" aria-label="上传图片">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5L5 20"/></svg>
+                  <span>图片</span>
+                </button>
+                <button type="button" class="tool-btn" id="tool-emoji" aria-label="插入表情">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 007 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+                  <span>表情</span>
+                </button>
+                <span class="composer-divider" aria-hidden="true"></span>
+                <span class="composer-type" role="radiogroup" aria-label="选择类型">
+                  <label><input type="radio" name="type" value="worry" checked><span>烦恼</span></label>
+                  <label><input type="radio" name="type" value="story"><span>故事</span></label>
+                  <label><input type="radio" name="type" value="question"><span>疑惑</span></label>
+                </span>
+              </div>
+              <div class="composer-submit">
+                <span class="composer-count" id="composer-count">0 / 500</span>
+                <button type="submit" class="composer-btn" id="composer-send">发布</button>
+              </div>
+            </div>
+            <input type="file" id="image-input" accept="image/*" multiple hidden>
+            <p class="composer-hint">图片只保存在你自己的浏览器里 · 请勿上传他人的照片或隐私内容</p>
+          </form>
+
+          <div class="feed-head">
+            <div id="chat-tabs" class="plaza-tabs">
+              <button class="is-active" data-tab="all">全部</button>
+              <button data-tab="worry">烦恼</button>
+              <button data-tab="story">故事</button>
+              <button data-tab="question">疑惑</button>
+            </div>
+            <span class="feed-count" id="feed-count"></span>
+          </div>
+
+          <div id="chat-list" class="plaza-feed"></div>
+        </div>
+
+        <!-- 右栏 · 话题 -->
+        <aside class="plaza-rail plaza-rail--right" aria-label="话题">
+          <div class="side-card side-card--warm side-card--topics">
+            <div class="side-card-head">
+              <h4>今天想聊什么</h4>
+              <p class="side-card-hint">点一下，写进发布框</p>
+            </div>
+            <div class="topic-chips" id="topic-chips">
+              <button type="button" data-topic="不知道怎么开口">不知道怎么开口</button>
+              <button type="button" data-topic="和爸妈聊不下去">和爸妈聊不下去</button>
+              <button type="button" data-topic="被开玩笑了">被开玩笑了</button>
+              <button type="button" data-topic="边界感">边界感</button>
+              <button type="button" data-topic="喜欢一个人">喜欢一个人</button>
+              <button type="button" data-topic="担心身体">担心身体</button>
+              <button type="button" data-topic="月经那些事">月经那些事</button>
+              <button type="button" data-topic="身体变化好快">身体变化好快</button>
+              <button type="button" data-topic="被起外号">被起外号</button>
+              <button type="button" data-topic="朋友越界了">朋友越界了</button>
+              <button type="button" data-topic="拒绝别人好难">拒绝别人好难</button>
+              <button type="button" data-topic="网上遇到怪人">网上遇到怪人</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="sunMax 首页">
+                <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+          </a>
+        </div>
+        <div class="footer-col">
+          <h4>探索</h4>
+          <a href="chat.html">广场</a>
+          <a href="wall.html">留言墙</a>
+          <a href="puberty.html">青春期</a>
+          <a href="body.html">身体与卫生</a>
+          <a href="boundaries.html">边界与同意</a>
+          <a href="safety.html">自我保护</a>
+          <a href="health.html">性健康</a>
+          <a href="help.html">求助指南</a>
+          <a href="dating.html">谈恋爱专栏</a>
+          <a href="love.html">爱情专栏</a>
+          <a href="quiz.html">知识自测</a>
+        </div>
+        <div class="footer-col">
+          <h4>紧急求助</h4>
+          <div class="footer-hotline"><strong>110</strong>报警 · 人身安全</div>
+          <div class="footer-hotline"><strong>12355</strong>青少年服务台</div>
+          <div class="footer-hotline"><strong>12338</strong>妇女维权热线</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>本站内容为科普整理，不能替代专业医疗、心理或法律建议。如遇紧急情况，请立即拨打 110 或 120。</p>
+        <p>© 2026 sunMax</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- 我的 Modal -->
+  <div class="profile-modal" id="profile-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="profile-modal-card">
+      <header class="modal-head">
+        <h3>我的</h3>
+        <button class="modal-close" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="modal-preview">
+          <div class="modal-preview-wrap" id="avatar-preview">🌸</div>
+          <div class="modal-upload">
+            <label class="btn btn-primary btn-sm" for="avatar-upload">选一张照片</label>
+            <input type="file" id="avatar-upload" accept="image/*" hidden>
+            <p class="modal-upload-hint">或从下方选一个 emoji</p>
+          </div>
+        </div>
+
+        <div class="modal-picker" id="avatar-picker"></div>
+
+        <form id="profile-form" class="modal-form">
+          <label class="modal-field">
+            <span>昵称</span>
+            <input name="nick" type="text" maxlength="16" placeholder="随便起一个">
+          </label>
+          <label class="modal-field modal-field-age">
+            <span>年龄</span>
+            <input name="age" type="number" min="3" max="99" placeholder="3">
+          </label>
+          <button type="submit" class="btn btn-primary" style="width:100%">保存</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图片灯箱 -->
+  <div class="img-lightbox" id="img-lightbox" aria-hidden="true" role="dialog" aria-modal="true">
+    <button class="img-lightbox-close" type="button" aria-label="关闭">×</button>
+    <img alt="">
+  </div>
+
+  <script src="assets/main.js"></script>
+</body>
+</html>

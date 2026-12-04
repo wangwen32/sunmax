@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言墙 | sunMax</title>
+  <meta name="description" content="匿名，一句话给这个世界。">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D1D1F'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23FFFFFF' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="read-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="sunMax 首页">
+        <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="主导航">
+        <a class="nav-cta" href="chat.html">广场</a>
+        <a href="wall.html">留言墙</a>
+        <a href="puberty.html">青春期</a>
+        <a href="body.html">性知识</a>
+        <a href="dating.html">恋爱</a>
+        <a href="love.html">爱情</a>
+        <a href="help.html">求助</a>
+        <a href="quiz.html">知识自测</a>
+      </nav>
+      <button class="my-btn" id="my-btn" type="button">我的</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumbs" aria-label="面包屑">
+          <a href="index.html">首页</a><span aria-hidden="true">/</span><span>留言墙</span>
+        </nav>
+        <p class="eyebrow">Community</p>
+        <h1>留言墙</h1>
+        <p class="lede">一句话给这个世界，或给某个人。</p>
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom: 96px;">
+      <div id="wall-root">
+        <form id="wall-form" class="wall-compose">
+          <div class="wall-input-row">
+            <input id="wall-input" class="wall-input" type="text" maxlength="30" placeholder="说点什么……">
+          </div>
+          <div class="wall-form-foot">
+            <span class="wall-form-hint">匿名，仅保存在你当前浏览器</span>
+            <button type="submit" class="btn btn-primary">留下它</button>
+          </div>
+        </form>
+
+        <div id="wall-list" class="wall-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="sunMax 首页">
+                <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+          </a>
+        </div>
+        <div class="footer-col">
+          <h4>探索</h4>
+          <a href="chat.html">广场</a>
+          <a href="wall.html">留言墙</a>
+          <a href="puberty.html">青春期</a>
+          <a href="body.html">身体与卫生</a>
+          <a href="boundaries.html">边界与同意</a>
+          <a href="safety.html">自我保护</a>
+          <a href="health.html">性健康</a>
+          <a href="help.html">求助指南</a>
+          <a href="dating.html">谈恋爱专栏</a>
+          <a href="love.html">爱情专栏</a>
+          <a href="quiz.html">知识自测</a>
+        </div>
+        <div class="footer-col">
+          <h4>紧急求助</h4>
+          <div class="footer-hotline"><strong>110</strong>报警 · 人身安全</div>
+          <div class="footer-hotline"><strong>12355</strong>青少年服务台</div>
+          <div class="footer-hotline"><strong>12338</strong>妇女维权热线</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>本站内容为科普整理，不能替代专业医疗、心理或法律建议。如遇紧急情况，请立即拨打 110 或 120。</p>
+        <p>© 2026 sunMax</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- 我的 Modal -->
+  <div class="profile-modal" id="profile-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="profile-modal-card">
+      <header class="modal-head">
+        <h3>我的</h3>
+        <button class="modal-close" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="modal-preview">
+          <div class="modal-preview-wrap" id="avatar-preview">🌸</div>
+          <div class="modal-upload">
+            <label class="btn btn-primary btn-sm" for="avatar-upload">选一张照片</label>
+            <input type="file" id="avatar-upload" accept="image/*" hidden>
+            <p class="modal-upload-hint">或从下方选一个 emoji</p>
+          </div>
+        </div>
+
+        <div class="modal-picker" id="avatar-picker"></div>
+
+        <form id="profile-form" class="modal-form">
+          <label class="modal-field">
+            <span>昵称</span>
+            <input name="nick" type="text" maxlength="16" placeholder="随便起一个">
+          </label>
+          <label class="modal-field modal-field-age">
+            <span>年龄</span>
+            <input name="age" type="number" min="3" max="99" placeholder="3">
+          </label>
+          <button type="submit" class="btn btn-primary" style="width:100%">保存</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>sunMax · Facts, not taboos</title>
+  <meta name="description" content="把没人好好讲的知识认真讲给你听：青春期、身体与卫生、边界与同意、自我保护、性健康与求助指南。">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D1D1F'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23FFFFFF' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="home">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="read-progress" aria-hidden="true"></div>
+
+  <header class="site-header site-header--over">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="sunMax 首页">
+        <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>      <nav class="site-nav" id="site-nav" aria-label="主导航">
+        <a class="nav-cta" href="chat.html">广场</a>
+        <a href="wall.html">留言墙</a>
+        <a href="puberty.html">青春期</a>
+        <a href="body.html">性知识</a>
+        <a href="dating.html">恋爱</a>
+        <a href="love.html">爱情</a>
+        <a href="help.html">求助</a>
+        <a href="quiz.html">知识自测</a>
+      </nav>
+      <button class="my-btn" id="my-btn" type="button">我的</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="home-hero">
+      <div class="hero-media" aria-hidden="true">
+        <video class="hero-video is-active" autoplay muted loop playsinline preload="auto" poster="assets/videos/poster-1.jpg">
+          <source src="assets/videos/love-1.mp4" type="video/mp4">
+        </video>
+        <video class="hero-video" muted loop playsinline preload="auto" poster="assets/videos/poster-2.jpg">
+          <source src="assets/videos/love-2.mp4" type="video/mp4">
+        </video>
+        <video class="hero-video" muted loop playsinline preload="auto" poster="assets/videos/poster-3.jpg">
+          <source src="assets/videos/love-3.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div class="container home-hero-inner">
+        <div class="hero-topline">
+          <p class="hero-kicker">sunMax · TRUTH &amp; BOUNDARIES</p>
+          <div class="hero-figure">
+            <strong>0<em>秒</em></strong>
+            <small>注册 · 即刻匿名</small>
+          </div>
+        </div>
+
+        <h1 class="hero-display sunmax-slogan">
+          <span class="slogan-row">
+            <span class="slogan-a">TRUTH</span>
+          </span>
+          <span class="slogan-row slogan-row-b">
+            <span class="slogan-b">OVER</span>
+            <span class="slogan-c">TABOOS</span>
+          </span>
+          <span class="slogan-row">
+            <span class="slogan-d">LOVE HAS <em>BOUNDARIES</em></span>
+          </span>
+        </h1>
+        <p class="slogan-cn">信史克文，爱意有界</p>
+
+        <div class="hero-foot">
+          <div class="hero-intro">
+            <p>你可以匿名说出烦恼、困惑、或一个想讲的故事。也可以给某个陌生人留一句温柔的回复——这里是 sunMax，一个先听你说、再教你知识的地方。</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="chat.html">
+                进入广场
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+              </a>
+              <a class="btn btn-ghost" href="wall.html">留言墙</a>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><strong>0</strong><span>注册 · 匿名发言</span></div>
+            <div class="hero-stat"><strong>1</strong><span>句话 · 留言墙</span></div>
+            <div class="hero-stat"><strong>24h</strong><span>· 随时来</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section-tight" id="why">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">为什么做这个网站</p>
+        </div>
+      </div>
+      <div class="danmaku-wrap" id="danmaku-wrap" aria-hidden="true">
+        <div class="danmaku-layer" id="danmaku-layer"></div>
+      </div>
+      <div class="container">
+        <div class="reality-grid stagger">
+          <article class="reality-card">
+            <div class="reality-num">01</div>
+            <h3>课程：常被"跳过的一课"</h3>
+            <p>《未成年人保护法》明确要求学校开展适合未成年人年龄的性教育，但现实中课时有限、内容零散，很多关键知识仍然被轻轻带过。</p>
+          </article>
+          <article class="reality-card">
+            <div class="reality-num">02</div>
+            <h3>家庭：想说却开不了口</h3>
+            <p>许多家长担心"讲早了会学坏"，把讲解的责任交给学校或网络。于是孩子只能从同伴和碎片信息里，自己拼凑对身体的理解。</p>
+          </article>
+          <article class="reality-card">
+            <div class="reality-num">03</div>
+            <h3>网络：真假难以分辨</h3>
+            <p>色情内容、营销话术和谣言混杂在一起，容易让人对身体、亲密关系和安全措施形成错误认知，甚至被利用和伤害。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="core">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">三大核心主题</p>
+          <h2>先学会照顾自己，再学会爱别人</h2>
+          <p>三个主题，由浅入深：从认识自己的身体开始，到练习一段健康的关系，再理解爱是什么、怎么爱。</p>
+        </div>
+      </div>
+      <div class="container">
+        <div class="bento-grid stagger">
+          <a class="bento-card bento-xl bento-sex" href="body.html">
+            <span class="bento-num">01</span>
+            <span class="bento-eyebrow">性知识</span>
+            <h3>认识身体，是照顾自己的起点</h3>
+            <p>用正确的名字了解身体、理解变化、尊重边界。<br>也包括青春期、自我保护和求助。</p>
+            <span class="bento-link">开始了解 →</span>
+            <ul class="bento-tags">
+              <li>青春期变化</li><li>身体卫生</li><li>边界与同意</li><li>自我保护</li>
+            </ul>
+          </a>
+          <a class="bento-card bento-lg bento-love" href="dating.html">
+            <span class="bento-num">02</span>
+            <span class="bento-eyebrow">恋爱</span>
+            <h3>怎么谈一段正常的关系</h3>
+            <p>喜欢、表白、拒绝、相处、争吵、分手——这段专栏陪你练习开始与守护。</p>
+            <span class="bento-link">开始练习 →</span>
+          </a>
+          <a class="bento-card bento-lg bento-heart" href="love.html">
+            <span class="bento-num">03</span>
+            <span class="bento-eyebrow">爱情</span>
+            <h3>爱别人的前提，是爱自己</h3>
+            <p>依恋、表达、沟通、修复、成长。一起认真理解——爱是什么。</p>
+            <span class="bento-link">一起学习 →</span>
+          </a>
+        </div>
+        <div class="section-head reveal" style="margin-top:48px">
+          <p class="eyebrow">厘清误解</p>
+          <h2>四个常见的误解</h2>
+        </div>
+      </div>
+      <div class="section-tight">
+      <div class="container">
+        <div class="myth-grid stagger">
+          <article class="myth-card">
+            <span class="myth-tag">误解一</span>
+            <h3>"性教育就是教性行为。"</h3>
+            <div class="myth-fact"><strong>事实</strong><span>全面性教育涵盖身体知识、青春期变化、关系与同意、性别平等、避孕与疾病预防、求助能力。它教的是如何照顾自己、尊重他人。</span></div>
+          </article>
+          <article class="myth-card">
+            <span class="myth-tag">误解二</span>
+            <h3>"讲这些会让孩子更早发生性行为。"</h3>
+            <div class="myth-fact"><strong>事实</strong><span>多项国际研究综述显示，科学的性教育不会让青少年更早发生性行为，反而有助于推迟第一次性行为，并提高采取保护措施的比例。</span></div>
+          </article>
+          <article class="myth-card">
+            <span class="myth-tag">误解三</span>
+            <h3>"只有女孩需要性教育。"</h3>
+            <div class="myth-fact"><strong>事实</strong><span>男孩同样会经历身体变化、情感困惑，也可能成为侵害的受害者或施害者。尊重、边界和责任，是所有人都要学的课题。</span></div>
+          </article>
+          <article class="myth-card">
+            <span class="myth-tag">误解四</span>
+            <h3>"被侵害是因为穿得少、不检点。"</h3>
+            <div class="myth-fact"><strong>事实</strong><span>施害者才是唯一责任人。任何年龄、性别、穿着的人都可能受害。把责任推给受害者，只会让更多人不敢开口。</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="quote-band reveal">
+          <blockquote>敢说出来，是照顾自己的第一步。</blockquote>
+          <p>sunMax · 写给每一个正在长大的你</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="cta-band reveal">
+          <div>
+            <h2>想说点什么？</h2>
+            <p>可以匿名倾诉、回复，或留一句短短的话。不需要注册，说完即走。</p>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a class="btn" href="chat.html">进入广场</a>
+            <a class="btn" href="quiz.html" style="background:transparent; border:1px solid var(--accent); color:var(--accent)">还是先做题看看</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="sunMax 首页">
+                <span class="brand-text">sunMax<small>Facts, not taboos</small></span>
+          </a>
+        </div>
+        <div class="footer-col">
+          <h4>探索</h4>
+          <a href="chat.html">广场</a>
+          <a href="wall.html">留言墙</a>
+          <a href="puberty.html">青春期</a>
+          <a href="body.html">身体与卫生</a>
+          <a href="boundaries.html">边界与同意</a>
+          <a href="safety.html">自我保护</a>
+          <a href="health.html">性健康</a>
+          <a href="help.html">求助指南</a>
+          <a href="dating.html">谈恋爱专栏</a>
+          <a href="love.html">爱情专栏</a>
+          <a href="quiz.html">知识自测</a>
+        </div>
+        <div class="footer-col">
+          <h4>紧急求助</h4>
+          <div class="footer-hotline"><strong>110</strong>报警 · 人身安全</div>
+          <div class="footer-hotline"><strong>12355</strong>青少年服务台</div>
+          <div class="footer-hotline"><strong>12338</strong>妇女维权热线</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>本站内容为科普整理，不能替代专业医疗、心理或法律建议。如遇紧急情况，请立即拨打 110 或 120。</p>
+        <p>© 2026 sunMax</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- 我的 Modal -->
+  <div class="profile-modal" id="profile-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="profile-modal-card">
+      <header class="modal-head">
+        <h3>我的</h3>
+        <button class="modal-close" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="modal-preview">
+          <div class="modal-preview-wrap" id="avatar-preview">🌸</div>
+          <div class="modal-upload">
+            <label class="btn btn-primary btn-sm" for="avatar-upload">选一张照片</label>
+            <input type="file" id="avatar-upload" accept="image/*" hidden>
+            <p class="modal-upload-hint">或从下方选一个 emoji</p>
+          </div>
+        </div>
+
+        <div class="modal-picker" id="avatar-picker"></div>
+
+        <form id="profile-form" class="modal-form">
+          <label class="modal-field">
+            <span>昵称</span>
+            <input name="nick" type="text" maxlength="16" placeholder="随便起一个">
+          </label>
+          <label class="modal-field modal-field-age">
+            <span>年龄</span>
+            <input name="age" type="number" min="3" max="99" placeholder="3">
+          </label>
+          <button type="submit" class="btn btn-primary" style="width:100%">保存</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/main.js"></script>
+</body>
+</html>
