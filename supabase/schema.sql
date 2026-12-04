@@ -100,7 +100,9 @@ begin
   if exists (
     select 1 from public.posts p
     where p.client_id = new.client_id
-      and p.created_at > now() - interval '8 seconds'
+      and p.kind = new.kind
+      and p.created_at > now() - case when new.kind = 'reply'
+        then interval '3 seconds' else interval '8 seconds' end
   ) then
     raise exception 'too frequent';
   end if;

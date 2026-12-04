@@ -543,6 +543,14 @@
     return sbGet("kind=eq.wall&select=*&order=created_at.desc&limit=60")
       .then(function (rows) { return (rows || []).map(sbRowToItem); });
   }
+  function sbErrText(err) {
+    var m = String(err && err.message ? err.message : "");
+    if (m.indexOf("too frequent") !== -1) return "发得太快啦，休息几秒再试";
+    if (m.indexOf("blocked word") !== -1) return "内容里有不太合适的词";
+    if (m.indexOf("wall content too long") !== -1) return "留言最多 30 个字";
+    if (m.indexOf("empty post") !== -1) return "写点什么，或者加一张图片";
+    return "请稍后再试";
+  }
 
   // ---- 图片仓库：IndexedDB（避免 base64 撑爆 localStorage） ----
   var MEDIA_DB = "sunmax-media-v1";
@@ -1117,7 +1125,7 @@
           .catch(function (err) {
             publishing = false;
             sendBtn.disabled = false;
-            alert("发布失败：" + (err && err.message ? err.message : "请稍后再试"));
+            alert("发布失败：" + sbErrText(err));
           });
         return;
       }
@@ -1208,7 +1216,7 @@
           renderSidebar();
           reopen(post.id);
         }).catch(function (err) {
-          alert("回复失败：" + (err && err.message ? err.message : "请稍后再试"));
+          alert("回复失败：" + sbErrText(err));
         });
         return;
       }
@@ -1299,7 +1307,7 @@
           if (btn) btn.disabled = false;
         }).catch(function (err) {
           if (btn) btn.disabled = false;
-          alert("留言失败：" + (err && err.message ? err.message : "请稍后再试"));
+          alert("留言失败：" + sbErrText(err));
         });
         return;
       }
