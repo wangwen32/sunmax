@@ -427,6 +427,123 @@
     try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
   }
 
+  // ---- Supabase 数据层（未配置时自动退回本地存储） ----
+  var SB_URL = String(window.SUNMAX_SUPABASE_URL || "").replace(/\/+$/, "");
+  var SB_KEY = String(window.SUNMAX_SUPABASE_ANON_KEY || "");
+  var SB_BUCKET = String(window.SUNMAX_SUPABASE_BUCKET || "media");
+  var SB_ON = !!(SB_URL && SB_KEY && window.fetch);
+  var CLIENT_KEY = "sunmax-client-id";
+  var HUG_KEY = "sunmax-hugs-v1";
+  var clientId = (function () {
+    try {
+      var v = localStorage.getItem(CLIENT_KEY);
+      if (v) return v;
+      v = "c_" + uid() + uid();
+      localStorage.setItem(CLIENT_KEY, v);
+      return v;
+    } catch (e) { return "c_" + uid(); }
+  })();
+  var huggedIds = (function () {
+    try { return JSON.parse(localStorage.getItem(HUG_KEY) || "[]"); } catch (e) { return []; }
+  })();
+  function isHugged(id) { return huggedIds.indexOf(id) !== -1; }
+  function markHugged(id) {
+    if (huggedIds.indexOf(id) === -1) {
+      huggedIds.push(id);
+      try { localStorage.setItem(HUG_KEY, JSON.stringify(huggedIds)); } catch (e) {}
+    }
+  }
+  function fmtTime(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d.getTime())) return String(iso || "");
+    var pad = function (n) { return n < 10 ? "0" + n : n; };
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function sbUrl(path) { return SB_URL + path; }
+  function sbHeaders(extra) {
+    var h = {
+      "apikey": SB_KEY,
+      "Authorization": "Bearer " + SB_KEY,
+      "Content-Type": "application/json"
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function sbGet(query) {
+    return fetch(sbUrl("/rest/v1/posts?" + query), { headers: sbHeaders() })
+      .then(function (r) {
+        if (!r.ok) throw new Error("读取失败 " + r.status);
+        return r.json();
+      });
+  }
+  function sbInsert(row) {
+    return fetch(sbUrl("/rest/v1/posts"), {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "return=representation" }),
+      body: JSON.stringify(row)
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) { throw new Error(t || ("发布失败 " + r.status)); });
+      }
+      return r.json();
+    });
+  }
+  function sbRpc(fn, body) {
+    return fetch(sbUrl("/rest/v1/rpc/" + fn), {
+      method: "POST",
+      headers: sbHeaders(),
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("操作失败 " + r.status);
+      return r.json();
+    });
+  }
+  function sbUpload(dataUrl) {
+    return fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+      var path = clientId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+      return fetch(sbUrl("/storage/v1/object/" + SB_BUCKET + "/" + path), {
+        method: "POST",
+        headers: {
+          "apikey": SB_KEY,
+          "Authorization": "Bearer " + SB_KEY,
+          "Content-Type": "image/jpeg",
+          "x-upsert": "false"
+        },
+        body: blob
+      }).then(function (r) {
+        if (!r.ok) throw new Error("图片上传失败 " + r.status);
+        return sbUrl("/storage/v1/object/public/" + SB_BUCKET + "/" + path);
+      });
+    });
+  }
+  function sbRowToItem(r) {
+    return {
+      id: r.id, type: r.type, nick: r.nick, avatar: r.avatar, age: r.age,
+      content: r.content, time: fmtTime(r.created_at), images: r.images || [],
+      hug: r.hug || 0, hugged: isHugged(r.id), replies: []
+    };
+  }
+  function sbLoadFeed() {
+    return Promise.all([
+      sbGet("kind=eq.post&select=*&order=created_at.desc&limit=100"),
+      sbGet("kind=eq.reply&select=*&order=created_at.asc&limit=500")
+    ]).then(function (res) {
+      var posts = (res[0] || []).map(sbRowToItem);
+      var byId = {};
+      posts.forEach(function (p) { byId[p.id] = p; });
+      (res[1] || []).forEach(function (r) {
+        var p = byId[r.parent_id];
+        if (p) p.replies.push(sbRowToItem(r));
+      });
+      return posts;
+    });
+  }
+  function sbLoadWall() {
+    return sbGet("kind=eq.wall&select=*&order=created_at.desc&limit=60")
+      .then(function (rows) { return (rows || []).map(sbRowToItem); });
+  }
+
   // ---- 图片仓库：IndexedDB（避免 base64 撑爆 localStorage） ----
   var MEDIA_DB = "sunmax-media-v1";
   var mediaDBCache = null;
@@ -584,7 +701,8 @@
   }
 
   function isImageAvatar(avatar) {
-    return typeof avatar === "string" && avatar.indexOf("data:image") === 0;
+    return typeof avatar === "string" &&
+      (avatar.indexOf("data:image") === 0 || /^https?:\/\//.test(avatar));
   }
   function renderAvatarImgOrEmoji(avatar, extraClass) {
     extraClass = extraClass || "";
@@ -677,10 +795,23 @@
         if (!nick || nick.length > 16) { alert("昵称 1–16 字"); return; }
         var age = parseInt(ageRaw, 10);
         if (!age || age < 3 || age > 99) { alert("年龄填 3–99"); return; }
-        profile = { avatar: profile.avatar, nick: nick, age: age };
-        setProfile(profile);
-        modal.classList.remove("is-open");
-        document.dispatchEvent(new CustomEvent("sunmax:profile-updated"));
+        var next = { avatar: profile.avatar, nick: nick, age: age };
+        var done = function () {
+          profile = next;
+          setProfile(profile);
+          modal.classList.remove("is-open");
+          document.dispatchEvent(new CustomEvent("sunmax:profile-updated"));
+        };
+        if (SB_ON && isImageAvatar(next.avatar) && next.avatar.indexOf("data:image") === 0) {
+          sbUpload(next.avatar).then(function (url) {
+            next.avatar = url;
+            done();
+          }).catch(function () {
+            alert("头像上传失败，请稍后再试");
+          });
+          return;
+        }
+        done();
       });
     }
   }
@@ -691,7 +822,8 @@
   // ---- 广场 chat · 微博式信息流 ----
   var chatFormEl = document.getElementById("chat-form");
   if (chatFormEl) {
-    var chatData = load(CHAT_KEY, CHAT_SEED);
+    var chatData = [];
+    var publishing = false;
     var activeTab = "all";
     var profile = getProfile();
     var listEl = document.getElementById("chat-list");
@@ -929,14 +1061,67 @@
     });
 
     // ---- 发布 ----
+    function resetComposer() {
+      textEl.value = "";
+      pendingImages = [];
+      renderPendingMedia();
+      emojiPanel.hidden = true;
+      toolEmoji.classList.remove("is-on");
+      updateCount();
+    }
+    function afterPublish(type) {
+      renderList();
+      renderSidebar();
+      if (activeTab !== "all" && type !== activeTab) {
+        activeTab = "all";
+        tabEl.querySelectorAll("button").forEach(function (b) {
+          b.classList.toggle("is-active", b.dataset.tab === "all");
+        });
+        renderList();
+      }
+      if (listEl.firstElementChild) {
+        listEl.firstElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
     chatFormEl.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (publishing) return;
       var type = chatFormEl.querySelector('input[name="type"]:checked').value;
       var content = textEl.value.trim();
       if (!content && !pendingImages.length) { alert("写点什么，或者加一张图片"); return; }
       if (content.length > 500) { alert("最多 500 字"); return; }
       if (containsBad(content)) { alert("内容里有不太合适的词"); return; }
       profile = getProfile();
+
+      if (SB_ON) {
+        publishing = true;
+        sendBtn.disabled = true;
+        Promise.all(pendingImages.map(function (m) { return sbUpload(m.dataUrl); }))
+          .then(function (urls) {
+            return sbInsert({
+              client_id: clientId, kind: "post", type: type,
+              nick: profile.nick, avatar: profile.avatar, age: profile.age,
+              content: content, images: urls
+            });
+          })
+          .then(function () {
+            resetComposer();
+            return sbLoadFeed();
+          })
+          .then(function (data) {
+            chatData = data;
+            publishing = false;
+            afterPublish(type);
+          })
+          .catch(function (err) {
+            publishing = false;
+            sendBtn.disabled = false;
+            alert("发布失败：" + (err && err.message ? err.message : "请稍后再试"));
+          });
+        return;
+      }
+
       var tokens = [];
       var puts = pendingImages.map(function (m) {
         tokens.push("idb:" + m.id);
@@ -949,24 +1134,8 @@
           content: content, time: nowStr(), images: tokens, hug: 0, replies: []
         });
         save(CHAT_KEY, chatData);
-        textEl.value = "";
-        pendingImages = [];
-        renderPendingMedia();
-        emojiPanel.hidden = true;
-        toolEmoji.classList.remove("is-on");
-        updateCount();
-        renderList();
-        renderSidebar();
-        if (activeTab !== "all" && type !== activeTab) {
-          activeTab = "all";
-          tabEl.querySelectorAll("button").forEach(function (b) {
-            b.classList.toggle("is-active", b.dataset.tab === "all");
-          });
-          renderList();
-        }
-        if (listEl.firstElementChild) {
-          listEl.firstElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        resetComposer();
+        afterPublish(type);
       });
     });
 
@@ -988,6 +1157,18 @@
         return;
       }
       if (act.dataset.action === "hug") {
+        if (SB_ON) {
+          if (post.hugged) return;
+          sbRpc("hug_post", { p_post: post.id, p_client: clientId }).then(function (n) {
+            post.hug = parseInt(n, 10) || 0;
+            post.hugged = true;
+            markHugged(post.id);
+            act.classList.add("is-hugged");
+            var span = act.querySelector("span");
+            if (span) span.textContent = post.hug;
+          }).catch(function () {});
+          return;
+        }
         post.hug = post.hug || 0;
         if (post.hugged) { post.hug = Math.max(0, post.hug - 1); post.hugged = false; }
         else { post.hug += 1; post.hugged = true; }
@@ -1010,6 +1191,28 @@
       if (content.length > 200) { alert("回复最多 200 字"); return; }
       if (containsBad(content)) { alert("内容里有不太合适的词"); return; }
       profile = getProfile();
+
+      function reopen(id) {
+        var nf = listEl.querySelector('.post-comment-form[data-id="' + id + '"]');
+        if (nf) { nf.classList.add("is-open"); nf.querySelector("input").focus(); }
+      }
+
+      if (SB_ON) {
+        sbInsert({
+          client_id: clientId, kind: "reply", parent_id: post.id,
+          nick: profile.nick, avatar: profile.avatar, age: profile.age,
+          content: content, images: []
+        }).then(sbLoadFeed).then(function (data) {
+          chatData = data;
+          renderList();
+          renderSidebar();
+          reopen(post.id);
+        }).catch(function (err) {
+          alert("回复失败：" + (err && err.message ? err.message : "请稍后再试"));
+        });
+        return;
+      }
+
       post.replies = post.replies || [];
       post.replies.push({
         id: uid(), nick: profile.nick, avatar: profile.avatar, age: profile.age,
@@ -1018,8 +1221,7 @@
       save(CHAT_KEY, chatData);
       renderList();
       renderSidebar();
-      var nf = listEl.querySelector('.post-comment-form[data-id="' + post.id + '"]');
-      if (nf) { nf.classList.add("is-open"); nf.querySelector("input").focus(); }
+      reopen(post.id);
     });
 
     document.addEventListener("sunmax:profile-updated", function () {
@@ -1030,13 +1232,26 @@
 
     renderSidebar();
     updateCount();
-    renderList();
+    if (SB_ON) {
+      sbLoadFeed().then(function (data) {
+        chatData = data;
+        renderList();
+        renderSidebar();
+      }).catch(function () {
+        chatData = load(CHAT_KEY, CHAT_SEED);
+        renderList();
+        renderSidebar();
+      });
+    } else {
+      chatData = load(CHAT_KEY, CHAT_SEED);
+      renderList();
+    }
   }
 
   // ---- wall 留言墙 ----
   var wallRoot = document.getElementById("wall-root");
   if (wallRoot) {
-    var wallData = load(WALL_KEY, WALL_SEED);
+    var wallData = [];
     var wallForm = document.getElementById("wall-form");
     var wallInput = document.getElementById("wall-input");
     var wallList = document.getElementById("wall-list");
@@ -1050,7 +1265,7 @@
           '<span class="wall-pin">★</span>' +
           '<p class="wall-content">' + escapeHtml(m.content) + "</p>" +
           '<div class="wall-meta">' +
-          '<span class="wall-avatar">' + m.avatar + "</span>" +
+          '<span class="wall-avatar">' + renderAvatarImgOrEmoji(m.avatar) + "</span>" +
           '<span class="wall-name">' + escapeHtml(m.nick) + '</span>' +
           '<span class="wall-age">· ' + (m.age || "?") + "</span>" +
           '<span class="wall-time">' + m.time + "</span>" +
@@ -1066,6 +1281,29 @@
       if (content.length > 30) { alert("最多 30 个字"); return; }
       if (containsBad(content)) { alert("内容里有不太合适的词"); return; }
       var p = getProfile();
+
+      if (SB_ON) {
+        var btn = wallForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        sbInsert({
+          client_id: clientId, kind: "wall",
+          nick: p.nick, avatar: p.avatar, age: p.age,
+          content: content, images: []
+        }).then(function () {
+          wallInput.value = "";
+          return sbLoadWall();
+        }).then(function (rows) {
+          wallData = rows;
+          renderWall();
+          document.dispatchEvent(new CustomEvent("sunmax:wall-updated"));
+          if (btn) btn.disabled = false;
+        }).catch(function (err) {
+          if (btn) btn.disabled = false;
+          alert("留言失败：" + (err && err.message ? err.message : "请稍后再试"));
+        });
+        return;
+      }
+
       wallData.unshift({
         id: uid(), nick: p.nick, avatar: p.avatar, age: p.age,
         content: content, time: nowStr()
@@ -1076,7 +1314,19 @@
       renderWall();
     });
 
-    renderWall();
+    if (SB_ON) {
+      sbLoadWall().then(function (rows) {
+        wallData = rows;
+        renderWall();
+        document.dispatchEvent(new CustomEvent("sunmax:wall-updated"));
+      }).catch(function () {
+        wallData = load(WALL_KEY, WALL_SEED);
+        renderWall();
+      });
+    } else {
+      wallData = load(WALL_KEY, WALL_SEED);
+      renderWall();
+    }
     document.addEventListener("sunmax:profile-updated", renderWall);
   }
 
@@ -1108,14 +1358,20 @@
       "hsl(210, 50%, 65%)",  /* 柔蓝 */
     ];
 
+    function applyLines(data) {
+      lines = (data || []).map(function (m) {
+        var age = m.age ? " (" + m.age + ")" : "";
+        return escapeHtml(m.nick) + age + ": " + escapeHtml(m.content);
+      });
+    }
     function refreshLines() {
-      try {
-        var data = load(WALL_KEY, WALL_SEED);
-        lines = data.map(function (m) {
-          var age = m.age ? " (" + m.age + ")" : "";
-          return escapeHtml(m.nick) + age + ": " + escapeHtml(m.content);
+      if (SB_ON) {
+        sbLoadWall().then(applyLines).catch(function () {
+          applyLines(load(WALL_KEY, WALL_SEED));
         });
-      } catch (err) {}
+      } else {
+        try { applyLines(load(WALL_KEY, WALL_SEED)); } catch (err) {}
+      }
     }
     refreshLines();
     document.addEventListener("sunmax:wall-updated", refreshLines);
