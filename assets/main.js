@@ -443,6 +443,16 @@
       return v;
     } catch (e) { return "c_" + uid(); }
   })();
+  var PROFILE_TOKEN_KEY = "sunmax-profile-token-v1";
+  function getProfileToken() {
+    try {
+      var t = localStorage.getItem(PROFILE_TOKEN_KEY);
+      if (t) return t;
+      t = "t_" + uid() + uid() + uid();
+      localStorage.setItem(PROFILE_TOKEN_KEY, t);
+      return t;
+    } catch (e) { return "t_" + uid() + uid(); }
+  }
   var huggedIds = (function () {
     try { return JSON.parse(localStorage.getItem(HUG_KEY) || "[]"); } catch (e) { return []; }
   })();
@@ -495,8 +505,24 @@
       headers: sbHeaders(),
       body: JSON.stringify(body)
     }).then(function (r) {
-      if (!r.ok) throw new Error("操作失败 " + r.status);
-      return r.json();
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = t || ("操作失败 " + r.status);
+          try { var j = JSON.parse(t); if (j && j.message) msg = j.message; } catch (e) {}
+          throw new Error(msg);
+        });
+      }
+      if (r.status === 204) return null;
+      return r.json().catch(function () { return null; });
+    });
+  }
+  function sbSaveProfile(p) {
+    return sbRpc("save_profile", {
+      p_client: clientId,
+      p_token: getProfileToken(),
+      p_nick: p.nick,
+      p_avatar: p.avatar,
+      p_age: p.age
     });
   }
   function sbUpload(dataUrl) {
@@ -519,29 +545,54 @@
   }
   function sbRowToItem(r) {
     return {
-      id: r.id, type: r.type, nick: r.nick, avatar: r.avatar, age: r.age,
+      id: r.id, client_id: r.client_id, type: r.type, nick: r.nick, avatar: r.avatar, age: r.age,
       content: r.content, time: fmtTime(r.created_at), images: r.images || [],
       hug: r.hug || 0, hugged: isHugged(r.id), replies: []
     };
   }
+  function sbLoadProfiles() {
+    return fetch(sbUrl("/rest/v1/profiles?select=client_id,nick,avatar,age&limit=2000"), { headers: sbHeaders() })
+      .then(function (r) {
+        if (!r.ok) throw new Error("读取失败 " + r.status);
+        return r.json();
+      });
+  }
+  function sbProfileMap(profs) {
+    var map = {};
+    (profs || []).forEach(function (p) { if (p && p.client_id) map[p.client_id] = p; });
+    return map;
+  }
+  function sbResolve(row, map) {
+    var it = sbRowToItem(row);
+    var p = row.client_id ? map[row.client_id] : null;
+    if (p) { it.nick = p.nick; it.avatar = p.avatar; it.age = p.age; }
+    return it;
+  }
   function sbLoadFeed() {
     return Promise.all([
       sbGet("kind=eq.post&select=*&order=created_at.desc&limit=100"),
-      sbGet("kind=eq.reply&select=*&order=created_at.asc&limit=500")
+      sbGet("kind=eq.reply&select=*&order=created_at.asc&limit=500"),
+      sbLoadProfiles().catch(function () { return []; })
     ]).then(function (res) {
-      var posts = (res[0] || []).map(sbRowToItem);
+      var map = sbProfileMap(res[2]);
+      var posts = (res[0] || []).map(function (r) { return sbResolve(r, map); });
       var byId = {};
       posts.forEach(function (p) { byId[p.id] = p; });
       (res[1] || []).forEach(function (r) {
         var p = byId[r.parent_id];
-        if (p) p.replies.push(sbRowToItem(r));
+        if (p) p.replies.push(sbResolve(r, map));
       });
       return posts;
     });
   }
   function sbLoadWall() {
-    return sbGet("kind=eq.wall&select=*&order=created_at.desc&limit=60")
-      .then(function (rows) { return (rows || []).map(sbRowToItem); });
+    return Promise.all([
+      sbGet("kind=eq.wall&select=*&order=created_at.desc&limit=60"),
+      sbLoadProfiles().catch(function () { return []; })
+    ]).then(function (res) {
+      var map = sbProfileMap(res[1]);
+      return (res[0] || []).map(function (r) { return sbResolve(r, map); });
+    });
   }
   function sbErrText(err) {
     var m = String(err && err.message ? err.message : "");
@@ -549,6 +600,8 @@
     if (m.indexOf("blocked word") !== -1) return "内容里有不太合适的词";
     if (m.indexOf("wall content too long") !== -1) return "留言最多 30 个字";
     if (m.indexOf("empty post") !== -1) return "写点什么，或者加一张图片";
+    if (m.indexOf("token mismatch") !== -1) return "资料同步失败，请刷新页面后重试";
+    if (m.indexOf("bad ") !== -1) return "资料格式不正确，请检查昵称和年龄";
     return "请稍后再试";
   }
 
@@ -807,8 +860,18 @@
         var done = function () {
           profile = next;
           setProfile(profile);
-          modal.classList.remove("is-open");
-          document.dispatchEvent(new CustomEvent("sunmax:profile-updated"));
+          var finish = function () {
+            modal.classList.remove("is-open");
+            document.dispatchEvent(new CustomEvent("sunmax:profile-updated"));
+          };
+          if (SB_ON) {
+            sbSaveProfile(profile).then(finish).catch(function () {
+              finish();
+              alert("资料已保存在本机，云端同步失败，请稍后重试");
+            });
+            return;
+          }
+          finish();
         };
         if (SB_ON && isImageAvatar(next.avatar) && next.avatar.indexOf("data:image") === 0) {
           sbUpload(next.avatar).then(function (url) {
@@ -1235,6 +1298,14 @@
     document.addEventListener("sunmax:profile-updated", function () {
       profile = getProfile();
       renderSidebar();
+      if (SB_ON) {
+        sbLoadFeed().then(function (data) {
+          chatData = data;
+          renderList();
+          renderSidebar();
+        }).catch(function () { renderList(); });
+        return;
+      }
       renderList();
     });
 
@@ -1335,7 +1406,17 @@
       wallData = load(WALL_KEY, WALL_SEED);
       renderWall();
     }
-    document.addEventListener("sunmax:profile-updated", renderWall);
+    document.addEventListener("sunmax:profile-updated", function () {
+      if (SB_ON) {
+        sbLoadWall().then(function (rows) {
+          wallData = rows;
+          renderWall();
+          document.dispatchEvent(new CustomEvent("sunmax:wall-updated"));
+        }).catch(function () { renderWall(); });
+        return;
+      }
+      renderWall();
+    });
   }
 
   // ============ 首页 · 情感弹幕系统 ============

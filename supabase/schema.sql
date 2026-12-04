@@ -169,3 +169,59 @@ values
   ('cccccccc-0000-4000-8000-000000000004', 'seed', 'wall', null, null, '想抱抱自己', '🪷', 14,
    '今天被夸了，偷偷开心了一整天。', '{}', 0, '2024-10-03 07:30+08')
 on conflict (id) do nothing;
+
+-- ---------- 用户资料云同步 ----------
+-- 修改头像/昵称/年龄后，历史帖子、回复、留言会一起更新（像微博改资料）。
+create table if not exists public.profiles (
+  client_id text primary key,
+  token text not null,
+  nick text not null check (char_length(nick) between 1 and 16),
+  avatar text not null check (char_length(avatar) <= 500),
+  age int not null check (age between 3 and 99),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles
+  for select to anon, authenticated using (true);
+
+-- 只允许读这四列，token 永远不下发
+revoke all on public.profiles from anon, authenticated;
+grant select (client_id, nick, avatar, age) on public.profiles to anon, authenticated;
+
+-- 写入只能走这个函数：必须带上创建时的 token，防止别人改你的资料
+create or replace function public.save_profile(
+  p_client text, p_token text, p_nick text, p_avatar text, p_age int
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  existing text;
+begin
+  if p_client is null or char_length(p_client) < 6 then raise exception 'bad client'; end if;
+  if p_token is null or char_length(p_token) < 8 then raise exception 'bad token'; end if;
+  if p_nick is null or char_length(btrim(p_nick)) < 1 or char_length(btrim(p_nick)) > 16 then
+    raise exception 'bad nick';
+  end if;
+  if p_age is null or p_age < 3 or p_age > 99 then raise exception 'bad age'; end if;
+  if p_avatar is null or char_length(p_avatar) > 500 then raise exception 'bad avatar'; end if;
+
+  select token into existing from public.profiles where client_id = p_client;
+  if existing is null then
+    insert into public.profiles (client_id, token, nick, avatar, age, updated_at)
+    values (p_client, p_token, btrim(p_nick), p_avatar, p_age, now());
+  elsif existing = p_token then
+    update public.profiles
+      set nick = btrim(p_nick), avatar = p_avatar, age = p_age, updated_at = now()
+      where client_id = p_client;
+  else
+    raise exception 'token mismatch';
+  end if;
+end $$;
+
+revoke all on function public.save_profile(text, text, text, text, int) from public;
+grant execute on function public.save_profile(text, text, text, text, int) to anon, authenticated;
